@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>HACKATON · MISSION 1000€</title>
+<style>
+:root {
+  --bg: #0a0e0a;
+  --fg: #e8ffe8;
+  --dim: #4a6a4a;
+  --accent: #00ff88;
+  --hot: #ff3860;
+  --line: #1a2a1a;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: 'JetBrains Mono', 'Courier New', monospace;
+  padding: 1.2vw;
+  overflow: hidden;
+  background-image:
+    radial-gradient(circle at 20% 10%, rgba(0,255,136,0.06), transparent 40%),
+    radial-gradient(circle at 80% 90%, rgba(255,56,96,0.05), transparent 40%);
+}
+header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 2vw;
+  border-bottom: 2px solid var(--line);
+  padding-bottom: 0.8vw;
+  margin-bottom: 1vw;
+}
+.brand h1 {
+  font-size: 2vw;
+  font-weight: 900;
+  letter-spacing: -0.05em;
+  color: var(--accent);
+  text-shadow: 0 0 30px rgba(0,255,136,0.3);
+  line-height: 1;
+}
+.brand h1 span { color: var(--fg); }
+.brand .tagline {
+  font-size: 0.85vw;
+  color: var(--dim);
+  margin-top: 0.3vw;
+  letter-spacing: 0.1em;
+}
+.brand .tagline b { color: var(--hot); font-weight: 700; }
+.counter { text-align: center; position: relative; }
+.counter .amount {
+  font-size: 5vw;
+  font-weight: 900;
+  letter-spacing: -0.05em;
+  color: var(--accent);
+  text-shadow: 0 0 40px rgba(0,255,136,0.5);
+  line-height: 1;
+  outline: none;
+  font-variant-numeric: tabular-nums;
+}
+.counter .amount:focus { background: rgba(0,255,136,0.1); border-radius: 4px; }
+.counter .of {
+  font-size: 1.2vw;
+  color: var(--dim);
+  margin-top: 0.2vw;
+  letter-spacing: 0.1em;
+}
+.counter .of b { color: var(--fg); }
+.counter .bar {
+  height: 0.4vw;
+  background: var(--line);
+  border-radius: 99px;
+  margin-top: 0.4vw;
+  overflow: hidden;
+}
+.counter .bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--hot));
+  border-radius: 99px;
+  transition: width 0.6s cubic-bezier(.4,.2,.2,1);
+  box-shadow: 0 0 20px rgba(0,255,136,0.5);
+}
+.clock {
+  font-size: 1.8vw;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.clock small { color: var(--dim); font-size: 0.85vw; display: block; }
+.sound-toggle {
+  position: fixed;
+  bottom: 0.5vw;
+  right: 0.5vw;
+  background: transparent;
+  color: var(--dim);
+  border: none;
+  padding: 0.3vw;
+  font-family: inherit;
+  font-size: 0.9vw;
+  cursor: pointer;
+  z-index: 10;
+  opacity: 0.3;
+  transition: opacity 0.2s;
+}
+.sound-toggle:hover { opacity: 1; }
+.sound-toggle.on { color: var(--accent); opacity: 0.6; }
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.8vw;
+  height: calc(100vh - 11vw);
+}
+.day {
+  background: rgba(255,255,255,0.02);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.8vw;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.day.today { border-color: var(--accent); box-shadow: 0 0 40px rgba(0,255,136,0.15); }
+.day-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 0.6vw;
+  padding-bottom: 0.5vw;
+  border-bottom: 1px dashed var(--line);
+}
+.day-label { font-size: 1.3vw; font-weight: 800; color: var(--accent); }
+.day.today .day-label::after { content: ' ● LIVE'; color: var(--hot); animation: pulse 1.5s infinite; }
+.day-date { font-size: 0.9vw; color: var(--dim); }
+.phase {
+  font-size: 0.75vw;
+  color: var(--dim);
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  margin: 0.5vw 0 0.2vw;
+  padding-left: 0.3vw;
+}
+.phase:first-child { margin-top: 0; }
+.slots { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+.slots::-webkit-scrollbar { width: 4px; }
+.slots::-webkit-scrollbar-thumb { background: var(--line); }
+.slot {
+  display: grid;
+  grid-template-columns: 3vw 1fr;
+  gap: 0.5vw;
+  padding: 0.3vw 0.4vw;
+  border-radius: 4px;
+  font-size: 0.85vw;
+  transition: all 0.2s;
+  line-height: 1.3;
+}
+.slot:hover { background: rgba(255,255,255,0.03); }
+.slot.now {
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: 700;
+  animation: pulse-bg 2s infinite;
+}
+.slot.past { opacity: 0.3; text-decoration: line-through; }
+.slot .t { color: var(--dim); font-weight: 600; }
+.slot.now .t { color: var(--bg); }
+.slot .a { outline: none; }
+.slot .a:focus { background: rgba(0,255,136,0.1); }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+@keyframes pulse-bg { 0%, 100% { box-shadow: 0 0 0 0 rgba(0,255,136,0.5); } 50% { box-shadow: 0 0 0 8px rgba(0,255,136,0); } }
+@keyframes flash {
+  0%, 100% { background: var(--bg); }
+  20%, 60% { background: rgba(0,255,136,0.3); }
+}
+body.wizz { animation: flash 0.8s ease-out; }
+.footer {
+  position: fixed;
+  bottom: 0.3vw;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.7vw;
+  color: var(--dim);
+}
+.footer kbd { background: var(--line); padding: 1px 5px; border-radius: 3px; color: var(--fg); }
+</style>
+</head>
+<body>
+<button class="sound-toggle" id="demoBtn" style="right: 2.5vw;">▶</button>
+<button class="sound-toggle" id="soundBtn">🔇</button>
+
+<header>
+  <div class="brand">
+    <h1>HACK<span>/</span>ATON</h1>
+    <div class="tagline">MISSION ▸ <b>1000€</b> EN 72H ▸ <span contenteditable="true" data-key="title">PROJET_X</span></div>
+  </div>
+  <div class="counter">
+    <div class="amount" id="amount" contenteditable="true">0</div>
+    <div class="of">€ / <b>1000</b> €</div>
+    <div class="bar"><div class="bar-fill" id="barFill" style="width:0%"></div></div>
+  </div>
+  <div class="clock"><span id="time">--:--:--</span><small id="date">—</small></div>
+</header>
+
+<div class="grid" id="grid"></div>
+
+<div class="footer">Clique pour éditer · <kbd>F11</kbd> plein écran · sauvegarde auto</div>
+
+<script>
+const SCHEDULE = {
+  0: { label: 'JEUDI', date: '14/05', items: [
+    { type: 'phase', label: '— IGNITION —' },
+    ['12:00', '🚪 Arrivée + install setup'],
+    ['13:00', '🍽️ Lunch ensemble'],
+    ['14:00', '🚀 KICKOFF officiel'],
+    { type: 'phase', label: '— IDÉATION —' },
+    ['14:15', '💡 Brainstorm idées "1000€ rapides"'],
+    ['15:30', '☕ Pause + tri des idées'],
+    ['15:45', '🎯 Choix idée + scope MVP minimal'],
+    ['16:30', '📋 Répartition rôles + stack tech'],
+    { type: 'phase', label: '— BUILD #1 —' },
+    ['17:00', '💻 Sprint 1 : setup + landing page'],
+    ['19:30', '🍽️ Dîner'],
+    ['20:30', '💻 Sprint 2 : noyau du produit'],
+    ['22:00', '🎮 Détente : Mario Kart / jeu de société'],
+    ['23:00', '😴 Dodo (on dort la 1ère nuit !)'],
+  ]},
+  1: { label: 'VENDREDI', date: '15/05', items: [
+    { type: 'phase', label: '— DEEP WORK —' },
+    ['08:30', '🥐 Petit-dej'],
+    ['09:00', '📢 Standup (15min, blockers ?)'],
+    ['09:15', '💻 Sprint 3 : feature core'],
+    ['10:45', '☕ Pause 15min (sortir respirer)'],
+    ['11:00', '💻 Sprint 4 : intégration paiement'],
+    ['12:30', '🍽️ Lunch + balade courte'],
+    { type: 'phase', label: '— VALIDATION —' },
+    ['13:30', '💻 Sprint 5 : MVP testable'],
+    ['15:00', '🧘 Temps calme / power nap 20min'],
+    ['15:30', '📣 Sprint 6 : contacter 1ers prospects'],
+    ['17:00', '🔍 Check-in : on a un client visible ?'],
+    { type: 'phase', label: '— PUSH —' },
+    ['17:30', '💻 Sprint 7 : ajustements'],
+    ['19:30', '🍽️ Dîner'],
+    ['20:30', '💻 Sprint 8 : tests en conditions réelles'],
+    ['22:30', '🎮 Décompression / jeu'],
+    ['23:30', '😴 Dodo'],
+  ]},
+  2: { label: 'SAMEDI', date: '16/05', items: [
+    { type: 'phase', label: '— LAUNCH DAY —' },
+    ['08:30', '🥐 Petit-dej'],
+    ['09:00', '📢 Standup'],
+    ['09:15', '💻 Sprint 9 : finitions critiques'],
+    ['10:45', '☕ Pause'],
+    ['11:00', '📣 LAUNCH : poster partout (Reddit, X, FB, LinkedIn)'],
+    ['12:30', '🍽️ Lunch'],
+    { type: 'phase', label: '— SELL —' },
+    ['13:30', '💰 Suivi prospects + DMs personnalisés'],
+    ['15:00', '🧘 Pause goûter / power nap'],
+    ['15:30', '🔄 Itérer selon feedback live'],
+    ['17:00', '💰 Bilan compteur €'],
+    ['17:30', '📣 Push final : relances + nouvelles annonces'],
+    { type: 'phase', label: '— SOIRÉE —' },
+    ['19:00', '🍽️ Dîner ensemble (on souffle)'],
+    ['20:30', '💻 Sprint nettoyage / doc / facturation'],
+    ['22:00', '🎲 Jeu de société / film'],
+    ['23:30', '😴 Dodo'],
+  ]},
+  3: { label: 'DIMANCHE', date: '17/05', items: [
+    { type: 'phase', label: '— FINAL PUSH —' },
+    ['08:30', '🥐 Petit-dej'],
+    ['09:00', '📢 Standup final'],
+    ['09:15', '💰 Polish + dernières ventes'],
+    ['11:00', '📊 Préparer la rétro (chiffres, leçons)'],
+    ['12:00', '🍽️ Lunch'],
+    { type: 'phase', label: '— BILAN —' },
+    ['13:00', '🏆 DEMO + bilan final (compteur €)'],
+    ['14:00', '🧹 Rangement'],
+    ['15:00', '👋 Bye bye'],
+  ]},
+};
+
+const KEY = 'hackaton-planning-v4';
+const titleEl = document.querySelector('[data-key="title"]');
+titleEl.textContent = localStorage.getItem('hack-title') || 'PROJET_X';
+titleEl.addEventListener('input', () => localStorage.setItem('hack-title', titleEl.textContent));
+
+const amountEl = document.getElementById('amount');
+const barEl = document.getElementById('barFill');
+function updateBar() {
+  const v = Math.max(0, Math.min(1000, parseFloat(amountEl.textContent) || 0));
+  barEl.style.width = (v / 10) + '%';
+}
+amountEl.textContent = localStorage.getItem('hack-amount') || '0';
+updateBar();
+amountEl.addEventListener('input', () => {
+  localStorage.setItem('hack-amount', amountEl.textContent);
+  updateBar();
+});
+
+let data;
+try { data = JSON.parse(localStorage.getItem(KEY)) || SCHEDULE; } catch { data = SCHEDULE; }
+const save = () => localStorage.setItem(KEY, JSON.stringify(data));
+
+// Cycle des sons aux transitions
+const SOUND_SRCS = [
+  'sounds/enfoncer.mp3',
+  'sounds/voiture.mp3',
+  'sounds/drole.mp3',
+  'sounds/la-plus-drole-chanson-au-monde-lol-omg-mdr.mp3',
+  'sounds/y2mate_GYnjXig.mp3',
+  'sounds/fils-de.mp3',
+  'sounds/je-propose-une-branlette-collective.mp3',
+  'sounds/y2mate_DO1kVeR.mp3',
+  'sounds/ouille-ouille-2.mp3',
+];
+const SOUNDS = SOUND_SRCS.map(s => { const a = new Audio(s); a.preload = 'auto'; return a; });
+let soundIdx = parseInt(localStorage.getItem('hack-soundidx') || '0', 10);
+
+// Ambient random — pendant que le site est ouvert
+const AMBIENT_SRCS = [
+  'sounds/freesound_community-fart-sound-effect-39308.mp3',
+  'sounds/freesound_community-fart-83471.mp3',
+  'sounds/menialsix88-yes_daddy_2-243905.mp3',
+];
+const AMBIENT = AMBIENT_SRCS.map(s => { const a = new Audio(s); a.preload = 'auto'; return a; });
+function playAmbient() {
+  if (soundOn) {
+    const a = AMBIENT[Math.floor(Math.random() * AMBIENT.length)];
+    a.currentTime = 0;
+    a.play().catch(() => {});
+  }
+  setTimeout(playAmbient, (5 + Math.random() * 10) * 60 * 1000);
+}
+setTimeout(playAmbient, (3 + Math.random() * 7) * 60 * 1000);
+
+let soundOn = localStorage.getItem('hack-sound') === '1';
+const soundBtn = document.getElementById('soundBtn');
+function refreshSoundBtn() {
+  soundBtn.textContent = soundOn ? '🔊' : '🔇';
+  soundBtn.classList.toggle('on', soundOn);
+}
+refreshSoundBtn();
+soundBtn.addEventListener('click', () => {
+  soundOn = !soundOn;
+  localStorage.setItem('hack-sound', soundOn ? '1' : '0');
+  refreshSoundBtn();
+  if (soundOn) playNextSound();
+});
+
+function playNextSound() {
+  if (!soundOn) return;
+  const a = SOUNDS[soundIdx % SOUNDS.length];
+  a.currentTime = 0;
+  a.play().catch(() => {});
+  soundIdx = (soundIdx + 1) % SOUNDS.length;
+  localStorage.setItem('hack-soundidx', String(soundIdx));
+}
+
+function playWizz() {
+  playNextSound();
+  document.body.classList.remove('wizz');
+  void document.body.offsetWidth;
+  document.body.classList.add('wizz');
+}
+
+function render() {
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  for (let d = 0; d < 4; d++) {
+    const day = data[d];
+    const div = document.createElement('div');
+    div.className = 'day';
+    div.dataset.day = d;
+    const items = day.items.map((it, i) => {
+      if (it.type === 'phase') return `<div class="phase">${it.label}</div>`;
+      return `<div class="slot" data-time="${it[0]}" data-idx="${i}">
+        <div class="t" contenteditable="true" data-day="${d}" data-idx="${i}" data-f="0">${it[0]}</div>
+        <div class="a" contenteditable="true" data-day="${d}" data-idx="${i}" data-f="1">${it[1]}</div>
+      </div>`;
+    }).join('');
+    div.innerHTML = `
+      <div class="day-head">
+        <div class="day-label">${day.label}</div>
+        <div class="day-date" contenteditable="true" data-day="${d}" data-f="date">${day.date}</div>
+      </div>
+      <div class="slots">${items}</div>
+    `;
+    grid.appendChild(div);
+  }
+  document.querySelectorAll('[contenteditable][data-day]').forEach(el => {
+    el.addEventListener('input', () => {
+      const d = +el.dataset.day;
+      const f = el.dataset.f;
+      if (f === 'date') data[d].date = el.textContent;
+      else data[d].items[+el.dataset.idx][+f] = el.textContent;
+      save();
+    });
+  });
+  highlight(true);
+}
+
+let prevKey = null;
+let demoMode = false;
+let demoTime = 0;
+let demoDay = 0;
+const demoBtn = document.getElementById('demoBtn');
+demoBtn.addEventListener('click', () => {
+  demoMode = !demoMode;
+  demoBtn.textContent = demoMode ? '⏸' : '▶';
+  if (demoMode) {
+    demoDay = 0;
+    demoTime = 11 * 60 + 55;
+    prevKey = null;
+  }
+});
+
+function highlight(initial = false) {
+  const now = new Date();
+  let hm, today;
+  if (demoMode) {
+    demoTime += 10;
+    if (demoTime >= 24 * 60) { demoTime = 8 * 60; demoDay = (demoDay + 1) % 4; }
+    hm = demoTime;
+    today = data[demoDay].date;
+  } else {
+    hm = now.getHours() * 60 + now.getMinutes();
+    today = `${String(now.getDate()).padStart(2,'0')}/${String(now.getMonth()+1).padStart(2,'0')}`;
+  }
+  let todayIdx = -1;
+  for (let d = 0; d < 4; d++) if (data[d].date === today) todayIdx = d;
+
+  let activeKey = null;
+  document.querySelectorAll('.day').forEach((dayEl, d) => {
+    dayEl.classList.toggle('today', d === todayIdx);
+    const slots = dayEl.querySelectorAll('.slot');
+    if (todayIdx === -1) {
+      slots.forEach(s => s.classList.remove('now', 'past'));
+      return;
+    }
+    if (d < todayIdx) {
+      slots.forEach(s => { s.classList.remove('now'); s.classList.add('past'); });
+      return;
+    }
+    if (d > todayIdx) {
+      slots.forEach(s => s.classList.remove('now', 'past'));
+      return;
+    }
+    let active = -1;
+    slots.forEach((s, i) => {
+      const [h, m] = s.dataset.time.split(':').map(Number);
+      if (h * 60 + m <= hm) active = i;
+    });
+    slots.forEach((s, i) => {
+      s.classList.toggle('now', i === active);
+      s.classList.toggle('past', i < active);
+    });
+    if (active >= 0) activeKey = `${d}-${active}`;
+  });
+
+  if (!initial && activeKey && activeKey !== prevKey && prevKey !== null && soundOn) {
+    playWizz();
+  }
+  prevKey = activeKey;
+}
+
+function tick() {
+  const now = new Date();
+  document.getElementById('time').textContent = now.toLocaleTimeString('fr-FR');
+  document.getElementById('date').textContent = now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  highlight();
+}
+
+render();
+tick();
+setInterval(tick, 1000);
+</script>
+</body>
+</html>
